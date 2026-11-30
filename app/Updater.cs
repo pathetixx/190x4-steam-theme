@@ -26,22 +26,56 @@ namespace Bloodmoon
         // progress задан, когда проверку запустили из окна: новая версия откроет окно снова.
         public static async Task<string> Check(Action<int> progress)
         {
-            foreach (var feed in TestFeed != null ? new[] { TestFeed } : Feeds)
+            // Ask every feed at once: a stale mirror must not hide a newer release on GitHub.
+            var feeds = TestFeed != null ? new[] { TestFeed } : Feeds;
+            var found = (await Task.WhenAll(feeds.Select(f => Read(f))).ConfigureAwait(false)).Where(m => m != null).ToList();
+            if (found.Count == 0) return "Не удалось проверить обновления";
+            // Newest first; OrderByDescending is stable, so on a tie the earlier feed (the mirror) wins.
+            var updates = found.Where(m => m.Version > Paths.CurrentVersion).OrderByDescending(m => m.Version).ToList();
+            if (updates.Count == 0) return "Установлена последняя версия";
+            foreach (var m in updates)
             {
                 try
                 {
-                    string text;
-                    using (var w = new Downloader())
-                        text = await w.DownloadStringTaskAsync(feed).ConfigureAwait(false);
-                    var m = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text);
-                    var version = new Version((string)m["version"]);
-                    if (version <= Paths.CurrentVersion) return "Установлена последняя версия";
-                    await Apply((string)m["url"], (string)m["sha256"], (string)m["signature"], progress).ConfigureAwait(false);
-                    return "Обновляю до " + version;
+                    // Apply ends the process once the new exe is verified and started.
+                    await Apply(m.Url, m.Sha256, m.Signature, progress).ConfigureAwait(false);
+                    return "Обновляю до " + m.Version;
                 }
-                catch (Exception e) { Paths.Log("update " + feed + ": " + e.Message); }
+                catch (Exception e) { Paths.Log("update " + m.Url + ": " + e.Message); }
             }
-            return "Не удалось проверить обновления";
+            return "Не удалось скачать обновление";
+        }
+
+        sealed class Manifest
+        {
+            public Version Version;
+            public string Url, Sha256, Signature;
+        }
+
+        static async Task<Manifest> Read(string feed)
+        {
+            try
+            {
+                using (var w = new Downloader())
+                {
+                    var download = w.DownloadStringTaskAsync(feed);
+                    // HttpWebRequest ignores Timeout for async calls, so a hung feed is capped here.
+                    if (await Task.WhenAny(download, Task.Delay(TimeSpan.FromSeconds(20))).ConfigureAwait(false) != download)
+                    {
+                        w.CancelAsync();
+                        throw new TimeoutException("нет ответа за 20 с");
+                    }
+                    var m = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(await download.ConfigureAwait(false));
+                    return new Manifest
+                    {
+                        Version = new Version((string)m["version"]),
+                        Url = (string)m["url"],
+                        Sha256 = (string)m["sha256"],
+                        Signature = (string)m["signature"]
+                    };
+                }
+            }
+            catch (Exception e) { Paths.Log("update " + feed + ": " + e.Message); return null; }
         }
 
         static async Task Apply(string url, string sha256, string signature, Action<int> progress)
