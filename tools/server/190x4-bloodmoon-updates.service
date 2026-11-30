@@ -1,0 +1,7 @@
+[Unit]
+Description=190x4 Bloodmoon: update mirror from the GitHub channel
+
+[Service]
+Type=oneshot
+Nice=15
+ExecStart=/usr/local/sbin/190x4-bloodmoon-updates

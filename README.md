@@ -31,7 +31,7 @@ dotnet build app/Bloodmoon.csproj -c Release
 
 ## Обновления
 
-Тег `bloodmoon-vX.Y.Z` запускает `.github/workflows/bloodmoon.yml`: сборка, подпись, релиз и `latest.json` в служебном релизе `bloodmoon-latest`. Программа проверяет его через минуту после запуска и раз в 6 часов и ставит новый exe только при совпадении SHA-256 и подписи ECDSA P-256. Закрытый ключ хранится в секрете `BLOODMOON_UPDATE_KEY` (PEM в base64), копия на сервере. Его потеря означает, что установленные копии перестанут обновляться.
+Тег `bloodmoon-vX.Y.Z` запускает `.github/workflows/bloodmoon.yml`: сборка, подпись, релиз и `latest.json` в служебном релизе `bloodmoon-latest`. Сервер раз в 5 минут копирует канал в `https://direct.190x4.pw/updates/bloodmoon/` (`tools/server/bloodmoon-updates.sh`, таймер `190x4-bloodmoon-updates.timer`): exe по папкам версий и `latest.json` со ссылкой на зеркало и исходной подписью. Программа сначала спрашивает зеркало, потом GitHub. Программа проверяет его через минуту после запуска и раз в 6 часов и ставит новый exe только при совпадении SHA-256 и подписи ECDSA P-256. Закрытый ключ хранится в секрете `BLOODMOON_UPDATE_KEY` (PEM в base64), копия на сервере. Его потеря означает, что установленные копии перестанут обновляться.
 
 ## Безопасность
 
