@@ -15,8 +15,8 @@
 ## Сборка
 
 ```bash
-node bloodmoon/build.mjs
-dotnet build bloodmoon/app/Bloodmoon.csproj -c Release
+node build.mjs
+dotnet build app/Bloodmoon.csproj -c Release
 ```
 
 На VPS не собираем: только в GitHub Actions или на Windows.
