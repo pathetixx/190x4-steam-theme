@@ -5,21 +5,24 @@
 
 ## Как устроено
 
-- `src/client.css` окна клиента. Классы пишутся как `{{Имя}}` или `{{Имя@Сосед}}`, их текущие хеши берутся из реестра CSS-модулей живого Steam.
+- `src/client.css` оформляет окна клиента. Запись `{{Имя@Сосед}}` уточняет, из какого модуля брать класс `{{Имя}}`, если он встречается в нескольких модулях.
 - `src/web.css` магазин и сообщество.
-- `loader/recolor.js` выполняется в окнах: шторка до применения темы, перекраска, скрытие Big Picture.
-- `loader/resolver.js` читает реестр классов.
+- `loader/recolor.js` загружает и перекрашивает стили клиента один раз в SharedJSContext. Окна подставляют готовые стили, показывают шторку до применения темы и скрывают Big Picture.
+- `loader/resolver.js` читает реестр классов в старых сборках с Webpack. В Steam на ES-модулях он использует встроенную таблицу для Steam UI 11347972. Имена сверены с [картой модулей](https://github.com/SteamClientHomebrew/Millennium/blob/bade779537c7fcd113ac4d5ce10b85210c77a288/src/typescript/sdk/src/sharedjscontext/class-map-data.ts) и селекторами работающего клиента. Внешних запросов за картой нет.
 - `app/` программа на .NET Framework 4.8 (есть в Windows 10 и 11): подключение к Steam, локальный сервер стилей для сайтов, установка, обновления, значок в трее.
 - `build.mjs` собирает `out/`: шрифты и картинки встраиваются в CSS. Программа встраивает `out/` в exe.
 
 ## Сборка
 
 ```bash
+node --test tests/loader.test.mjs
 node build.mjs
 dotnet build app/Bloodmoon.csproj -c Release
 ```
 
 На VPS не собираем: только в GitHub Actions или на Windows.
+
+Если Steam снова поменяет имена классов, сверьте таблицу в `loader/resolver.js` с селекторами из `document.styleSheets` в SharedJSContext и разметкой нужных окон. Тест проверяет покрытие всех обозначений из CSS. После перезапуска Steam проверьте в DevTools, что в главном окне и меню загрузились `#x4bloodmoon` и копии `link[data-x4copy]` для всех исходных таблиц стилей.
 
 ## Запуск
 
@@ -31,7 +34,7 @@ dotnet build app/Bloodmoon.csproj -c Release
 
 ## Обновления
 
-Тег `bloodmoon-vX.Y.Z` запускает `.github/workflows/bloodmoon.yml`: сборка, подпись, релиз и `latest.json` в служебном релизе `bloodmoon-latest`. Сервер раз в 5 минут копирует канал в `https://direct.190x4.pw/updates/bloodmoon/` (`tools/server/bloodmoon-updates.sh`, таймер `190x4-bloodmoon-updates.timer`): exe по папкам версий и `latest.json` со ссылкой на зеркало и исходной подписью. Программа сначала спрашивает зеркало, потом GitHub. Программа проверяет его через минуту после запуска и раз в 6 часов и ставит новый exe только при совпадении SHA-256 и подписи ECDSA P-256. Закрытый ключ хранится в секрете `BLOODMOON_UPDATE_KEY` (PEM в base64), копия на сервере. Его потеря означает, что установленные копии перестанут обновляться.
+Тег `bloodmoon-vX.Y.Z` запускает `.github/workflows/bloodmoon.yml`: сборка, подпись, релиз и `latest.json` в служебном релизе `bloodmoon-latest`. Сервер раз в 5 минут копирует канал в `https://direct.190x4.pw/updates/bloodmoon/` (`tools/server/bloodmoon-updates.sh`, таймер `190x4-bloodmoon-updates.timer`): exe по папкам версий и `latest.json` со ссылкой на зеркало и исходной подписью. Через минуту после запуска и затем каждые 6 часов Bloodmoon одновременно проверяет зеркало и GitHub. Программа выбирает самую свежую версию, а при равных версиях сначала пробует зеркало. Перед установкой проверяются SHA-256 и подпись ECDSA P-256. Закрытый ключ хранится в секрете `BLOODMOON_UPDATE_KEY` (PEM в base64), копия на сервере. Его потеря означает, что установленные копии перестанут обновляться.
 
 ## Безопасность
 

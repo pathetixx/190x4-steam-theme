@@ -28,7 +28,6 @@ namespace Bloodmoon
 
         const string PopupHook = @"(function(){
   if(window.__x4bmhooked)return;
-  window.__x4bmhooked=1;
   g_PopupManager.AddPopupCreatedCallback(function(p){
     try{
       if(!window.__x4bm)return;
@@ -38,6 +37,7 @@ namespace Bloodmoon
       if(w&&w.document)w.eval(window.__x4bm.code);
     }catch(e){}
   });
+  window.__x4bmhooked=1;
 })();";
         const string Clear = "(function(){if(window.__x4recolor)window.__x4recolor.revert();return 1;})()";
 
@@ -82,7 +82,7 @@ namespace Bloodmoon
                 return json.Deserialize<Dictionary<string, object>>(s.ReadToEnd());
         }
 
-        sealed class Target { public string Id, Type, Title, Url; public bool Themed; public string Session; public DateTime Attached; public int Reloads; }
+        sealed class Target { public string Id, Type, Title, Url; public bool Themed, Attaching; public string Session; public DateTime Attached; public int Reloads; }
 
         async Task Session()
         {
@@ -107,7 +107,7 @@ namespace Bloodmoon
                     SyncEnabled();
                     if (!enabled)
                     {
-                        if (sharedId != null) await Evaluate(sharedId, "window.__x4bm=null;1", 3000).ConfigureAwait(false);
+                        if (sharedId != null) await Evaluate(sharedId, "if(window.__x4bm)URL.revokeObjectURL(window.__x4bm.cssUrl);window.__x4bm=null;1", 3000).ConfigureAwait(false);
                         await ClearAll(targets.Values).ConfigureAwait(false);
                         return;
                     }
@@ -143,15 +143,28 @@ namespace Bloodmoon
                     if (!m.TryGetValue("method", out o)) continue;
                     var method = (string)o;
                     var p = (Dictionary<string, object>)m["params"];
-                    if (method == "Target.targetDestroyed") { targets.Remove((string)p["targetId"]); continue; }
+                    if (method == "Target.targetDestroyed")
+                    {
+                        var destroyed = (string)p["targetId"];
+                        targets.Remove(destroyed);
+                        if (destroyed == sharedId) { sharedId = null; sharedReady = false; }
+                        continue;
+                    }
                     if (method == "Target.attachedToTarget")
                     {
                         var info = (Dictionary<string, object>)p["targetInfo"];
                         Target t2;
                         if (targets.TryGetValue((string)info["targetId"], out t2))
                         {
+                            t2.Attaching = false;
                             t2.Session = (string)p["sessionId"];
+                            if (!IsWeb(t2))
+                            {
+                                await DetachWeb(ws, t2, msgId++).ConfigureAwait(false);
+                                continue;
+                            }
                             t2.Attached = DateTime.UtcNow;
+                            t2.Reloads = 0;
                             msgId = await SetupWeb(ws, t2.Session, msgId).ConfigureAwait(false);
                         }
                         continue;
@@ -165,18 +178,21 @@ namespace Bloodmoon
                     if (t.Type != "page") continue;
                     if (t.Title == "SharedJSContext" || t.Url.StartsWith("https://steamloopback.host/index.html"))
                     {
-                        if (sharedId != id) { sharedId = id; sharedReady = false; foreach (var x in targets.Values) x.Themed = false; }
+                        if (sharedId != id) { sharedId = id; sharedReady = false; foreach (var x in targets.Values.Where(IsClient)) x.Themed = false; }
                         continue;
                     }
                     if (IsWeb(t))
                     {
-                        if (t.Session == null && !t.Themed)
+                        // A web view can start out as a themed about:blank popup.
+                        if (t.Session == null && !t.Attaching)
                         {
-                            t.Themed = true;
+                            t.Attaching = true;
                             await Send(ws, new Dictionary<string, object> { { "id", msgId++ }, { "method", "Target.attachToTarget" }, { "params", new Dictionary<string, object> { { "targetId", id }, { "flatten", true } } } }).ConfigureAwait(false);
                         }
                         continue;
                     }
+                    if (t.Session != null)
+                        await DetachWeb(ws, t, msgId++).ConfigureAwait(false);
                     // заголовок оверлея появляется позже создания окна: если тема успела встать, снимаем
                     if (t.Title.StartsWith("SP ") && !t.Title.StartsWith("SP Desktop"))
                     {
@@ -194,34 +210,42 @@ namespace Bloodmoon
         async Task ThemeClient(Target t)
         {
             if (t.Themed) return;
-            t.Themed = true;
             // окно из перехвата уже с темой, повторный код только проверит это
-            var ok = await Evaluate(t.Id, "(function(){var s=window.opener;if(!s||!s.__x4bm)return 0;eval(s.__x4bm.code);return 1;})()", 5000).ConfigureAwait(false);
-            if (ok == null) t.Themed = false;
+            var ok = await Evaluate(t.Id, "(function(){var s=window.opener;if(!s||!s.__x4bm)return false;eval(s.__x4bm.code);return !!window.__x4recolor;})()", 5000).ConfigureAwait(false);
+            t.Themed = ok is bool && (bool)ok;
         }
 
         async Task ClearAll(IEnumerable<Target> list)
         {
             foreach (var t in list.ToList())
-                if (t.Type == "page" && t.Themed)
+                if (t.Type == "page" && (t.Themed || t.Session != null))
                     await Evaluate(t.Id, Clear, 3000).ConfigureAwait(false);
+        }
+
+        async Task DetachWeb(ClientWebSocket ws, Target t, int id)
+        {
+            await Send(ws, new { id, method = "Target.detachFromTarget", @params = new { sessionId = t.Session } }).ConfigureAwait(false);
+            t.Session = null;
+            t.Themed = false;
         }
 
         async Task<int> SetupWeb(ClientWebSocket ws, string session, int id)
         {
-            var boot = "window.__x4srv='http://127.0.0.1:" + server.Port + "';" + recolor;
+            var boot = @"if(window===top && location.protocol==='https:' && /^([a-z0-9-]+\.)?(steampowered|steamcommunity)\.com$/.test(location.host)){" +
+                "window.__x4srv='http://127.0.0.1:" + server.Port + "';" + recolor + "}";
             Func<string, Dictionary<string, object>, Task> cmd = (m, p) =>
                 Send(ws, new Dictionary<string, object> { { "id", id++ }, { "method", m }, { "params", p }, { "sessionId", session } });
             await cmd("Page.enable", new Dictionary<string, object>()).ConfigureAwait(false);
             await cmd("Page.setBypassCSP", new Dictionary<string, object> { { "enabled", true } }).ConfigureAwait(false);
-            await cmd("Page.addScriptToEvaluateOnNewDocument", new Dictionary<string, object> { { "source", "if(window===top){" + boot + "}" } }).ConfigureAwait(false);
+            await cmd("Page.addScriptToEvaluateOnNewDocument", new Dictionary<string, object> { { "source", boot } }).ConfigureAwait(false);
             await cmd("Runtime.evaluate", new Dictionary<string, object> { { "expression", boot } }).ConfigureAwait(false);
             return id;
         }
 
         async Task<bool> PrepareShared(string id)
         {
-            var ready = await Evaluate(id, "typeof webpackChunksteamui!=='undefined'&&typeof g_PopupManager!=='undefined'", 3000).ConfigureAwait(false);
+            // Both the ES module client and the legacy webpack client expose the popup manager.
+            var ready = await Evaluate(id, "!!window.g_PopupManager&&typeof g_PopupManager.AddPopupCreatedCallback==='function'", 3000).ConfigureAwait(false);
             if (!(ready is bool) || !(bool)ready) return false;
             var tokens = Token.Matches(clientRaw).Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
             await Evaluate(id, resolver, 3000).ConfigureAwait(false);
@@ -237,7 +261,8 @@ namespace Bloodmoon
             });
             var missing = tokens.Where(t => { object v; return !map.TryGetValue(t, out v) || ((System.Collections.ArrayList)v).Count == 0; }).ToArray();
             if (missing.Length > 0) Paths.Log("missing classes: " + string.Join(",", missing));
-            var script = "if(window.__x4bm)URL.revokeObjectURL(window.__x4bm.cssUrl);window.__x4bm={cssUrl:URL.createObjectURL(new Blob([" + json.Serialize(css) + "],{type:'text/css'})),code:" + json.Serialize(recolor) + "};" + PopupHook + "1";
+            var script = "if(window.__x4bm)URL.revokeObjectURL(window.__x4bm.cssUrl);window.__x4bm={cssUrl:URL.createObjectURL(new Blob([" + json.Serialize(css) + "],{type:'text/css'})),code:" + json.Serialize(recolor) + "};" +
+                "eval(window.__x4bm.code);" + PopupHook + "1";
             var ok = await Evaluate(id, script, 8000).ConfigureAwait(false);
             Paths.Log("shared ready: " + (ok != null));
             return ok != null;

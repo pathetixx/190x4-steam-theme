@@ -3,47 +3,89 @@
 // В окнах клиента оригинальные стили не трогаем: Chromium держит их одной копией на все окна,
 // а правка через CSSOM размножила бы их. Поверх кладём только правила оформления.
 (function () {
-  // Страница при запуске Steam могла получить код как окно клиента: тогда начинаем заново как сайт.
-  if (window.__x4recolor) {
-    if (window.__x4recolor.web === !!window.__x4srv) { window.__x4recolor.run(); return; }
-    window.__x4recolor.revert();
+  var srv = window.__x4srv;
+  var isWeb = !!srv;
+  var RE = /#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[\d.]+[ ,]+[\d.]+[ ,]+[\d.]+(?:[ ,/]+[\d.]+%?)?\s*\)/g;
+  var cache = {};
+  // Keep the entire fetch and paint chain in SharedJSContext. A startup popup
+  // may disappear while the larger sheets are still loading.
+  if (!isWeb && window.__x4bm) {
+    var PAINT = /^(color|fill|stroke|caret-color|accent-color|background(-color|-image)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|box-shadow|text-shadow|text-decoration-color)$/;
+    var paintedHeads = {};
+    var overlays = window.__x4overlays || (window.__x4overlays = Object.create(null));
+    window.__x4bm.overlay = function (href) {
+      function read() {
+        return fetch(href).then(function (r) {
+          if (!r.ok) throw new Error("Steam stylesheet HTTP " + r.status);
+          return r.text();
+        });
+      }
+      if (!overlays[href]) {
+        overlays[href] = read().catch(read).then(function (text) {
+          var css = paintRules(absoluteUrls(href, text));
+          return URL.createObjectURL(new Blob([css], { type: "text/css" }));
+        }).catch(function (error) {
+          delete overlays[href];
+          throw error;
+        });
+      }
+      return overlays[href];
+    };
+    return;
   }
-  // Сайт узнаём по адресу локального сервера: страница при запуске Steam может быть ещё about:blank,
-  // а окна клиента тоже бывают на https (steamloopback.host).
-  var isWeb = !!window.__x4srv;
+
   // Готовое один раз лежит в общем окне Steam: все окна клиента берут один и тот же файл стилей.
   var shared = window;
   try { if (window.opener && window.opener.document) shared = window.opener; } catch (e) {}
   var cfg = isWeb ? null : shared.__x4bm;
-  var srv = window.__x4srv;
+  if (!isWeb && !cfg) return;
+  // Agent updates replace the local server and the shared CSS URL.
+  var source = isWeb ? srv : cfg.cssUrl;
+  if (window.__x4recolor) {
+    if (window.__x4recolor.source === source) { window.__x4recolor.run(); return; }
+    window.__x4recolor.revert();
+    if (isWeb) window.__x4srv = srv;
+  }
+  var events = new AbortController();
+  var disposed = false;
+  var rootWait;
   // Пока тема не встала, окно остаётся чёрным: родной вид не успевает мелькнуть. Таймер снимет шторку в любом случае.
   var gate = document.createElement("style");
   gate.id = "x4gate";
   gate.textContent = "html{background:#050405!important}body{visibility:hidden!important}";
   // В момент старта документа корня ещё нет: вставлять раньше него нельзя, страница останется пустой.
-  function whenRoot(fn) {
-    if (document.documentElement) { fn(); return; }
-    var o = new MutationObserver(function () { if (document.documentElement) { o.disconnect(); fn(); } });
-    o.observe(document, { childList: true });
-  }
-  whenRoot(function () { if (gate) (document.head || document.documentElement).appendChild(gate); });
   function ready() { if (gate) { gate.remove(); gate = null; } }
-  setTimeout(ready, isWeb ? 1500 : 700);
-  if (isWeb) whenRoot(function () { document.documentElement.classList.add("x4-web"); });
+  var gateTimer = setTimeout(ready, isWeb ? 1500 : 700);
+  function markPage() {
+    var root = document.documentElement;
+    if (!isWeb || !root) return;
+    root.classList.add("x4-web");
+    root.classList.toggle("x4-market", location.hostname === "steamcommunity.com" && /^\/market(\/|$)/.test(location.pathname));
+  }
+  function startPage() {
+    if (!document.documentElement || disposed) return;
+    if (rootWait) rootWait.disconnect();
+    if (gate) (document.head || document.documentElement).appendChild(gate);
+    markPage();
+    placeTheme();
+  }
+  if (document.documentElement) startPage();
+  else {
+    rootWait = new MutationObserver(startPage);
+    rootWait.observe(document, { childList: true });
+  }
+  if (isWeb && window.navigation) window.navigation.addEventListener("navigatesuccess", markPage, { signal: events.signal });
   function placeTheme() {
-    if (document.getElementById("x4bloodmoon")) return;
+    if (!document.documentElement || document.getElementById("x4bloodmoon")) return;
     var href = isWeb ? srv + "/web.css" : cfg && cfg.cssUrl;
     if (!href) return;
     var l = document.createElement("link");
     l.rel = "stylesheet"; l.id = "x4bloodmoon"; l.href = href;
     // на сайте программа увидит ошибку и перезагрузит страницу, пока шторка закрыта
-    l.onerror = function () { if (isWeb) window.__x4blocked = 1; else ready(); };
+    l.onerror = function () { if (!disposed && isWeb) window.__x4blocked = 1; else ready(); };
     (document.head || document.documentElement).appendChild(l);
     window.__x4bloodmoon = 1;
   }
-  whenRoot(placeTheme);
-  var RE = /#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[\d.]+[ ,]+[\d.]+[ ,]+[\d.]+(?:[ ,/]+[\d.]+%?)?\s*\)/g;
-  var cache = {};
   var undo = [];
   var seen = typeof WeakSet === "function" ? new WeakSet() : null;
 
@@ -112,7 +154,6 @@
       }
     }
   }
-  var PAINT = /^(color|fill|stroke|caret-color|accent-color|background(-color|-image)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|box-shadow|text-shadow|text-decoration-color)$/;
   function closeBrace(css, from) {
     var d = 1, j = from;
     while (j < css.length && d) { var c = css[j++]; if (c === "{") d++; else if (c === "}") d--; }
@@ -132,7 +173,6 @@
     return out;
   }
   // Все правила оформления в исходном порядке: каскад для цвета и фона остаётся таким же, как у Steam.
-  var paintedHeads = {};
   function paintRules(css) {
     var out = "", i = 0;
     while (i < css.length) {
@@ -171,50 +211,58 @@
       try { return 'url("' + new URL(u, href).href + '")'; } catch (e) { return _; }
     });
   }
-  // Перекрашенная копия тоже одна на все окна: браузер не разбирает её заново для каждого окна.
   var inflight = 0;
-  function overlay(href) {
-    var all = shared.__x4over || (shared.__x4over = {});
-    if (!all[href]) all[href] = fetch(href).then(function (r) { return r.text(); }).then(function (t) {
-      return shared.URL.createObjectURL(new shared.Blob([paintRules(absoluteUrls(href, t))], { type: "text/css" }));
-    });
-    return all[href];
+  function releaseLink(link) {
+    var state = link.__x4p;
+    if (!state) return;
+    delete link.__x4p;
+    if (state.copy) {
+      state.copy.onload = state.copy.onerror = null;
+      state.copy.remove();
+    }
+    if (link.hasAttribute("data-x4off")) {
+      if (state.media === null) link.removeAttribute("media");
+      else link.setAttribute("media", state.media);
+      link.removeAttribute("data-x4off");
+    }
   }
-  function addCopy(after, href) {
-    var c = document.createElement("link");
-    c.rel = "stylesheet"; c.href = href;
-    c.setAttribute("data-x4copy", "1");
-    after.parentNode.insertBefore(c, after.nextSibling);
-    return c;
-  }
-  function paintLinks() {
-    [].forEach.call(document.querySelectorAll("link[rel=stylesheet]"), function (l) {
-      if (l.__x4p || !l.href || l.id === "x4bloodmoon" || l.getAttribute("data-x4copy")) return;
-      l.__x4p = 1;
-      inflight++;
-      overlay(l.href).then(function (url) {
-        if (l.parentNode) addCopy(l, url);
-      }).catch(function () {}).then(function () { inflight--; later(); });
-    });
-  }
-  // Сайт: вместо стиля Steam грузим его перекрашенную копию с локального сервера программы.
-  function swapWeb() {
-    if (!srv) return;
-    [].forEach.call(document.querySelectorAll("link[rel=stylesheet]"), function (l) {
-      if (l.__x4p || !l.href || l.id === "x4bloodmoon" || l.getAttribute("data-x4copy")) return;
-      l.__x4p = 1;
-      var c = addCopy(l, srv + "/css?u=" + encodeURIComponent(l.href));
-      // родной стиль отключаем только после загрузки копии: без неё страница должна остаться рабочей
-      c.onload = function () {
-        l.setAttribute("data-x4off", l.media || "all");
-        l.media = "not all";
-      };
-      c.onerror = function () { c.remove(); later(); };
+  function mirrorLinks() {
+    document.querySelectorAll("link[rel=stylesheet]").forEach(function (link) {
+      if (link.id === "x4bloodmoon" || link.hasAttribute("data-x4copy")) return;
+      if (link.__x4p && link.__x4p.href === link.href) return;
+      // Steam can reuse a link when navigating between views.
+      releaseLink(link);
+      if (!link.href) return;
+      var state = link.__x4p = { href: link.href, media: link.getAttribute("media") };
+      function insert(href) {
+        if (disposed || !link.isConnected || link.__x4p !== state || link.href !== state.href) return;
+        var copy = state.copy = document.createElement("link");
+        copy.rel = "stylesheet";
+        copy.href = href;
+        if (state.media) copy.media = state.media;
+        copy.setAttribute("data-x4copy", "1");
+        if (isWeb) {
+          // Keep the original usable until its replacement has loaded.
+          copy.onload = function () {
+            if (disposed || link.__x4p !== state || !copy.isConnected) return;
+            link.setAttribute("data-x4off", state.media || "all");
+            link.media = "not all";
+          };
+          copy.onerror = function () { copy.remove(); later(); };
+        }
+        link.parentNode.insertBefore(copy, link.nextSibling);
+      }
+      if (isWeb) insert(srv + "/css?u=" + encodeURIComponent(state.href));
+      else {
+        inflight++;
+        cfg.overlay(state.href).then(insert).catch(function () {}).finally(function () { inflight--; later(); });
+      }
     });
   }
   function run() {
+    if (disposed || !document.documentElement) return;
     placeTheme();
-    if (isWeb) swapWeb(); else paintLinks();
+    mirrorLinks();
     var list = document.styleSheets;
     for (var i = 0; i < list.length; i++) {
       var s = list[i];
@@ -234,9 +282,10 @@
   }
   // Верхнее меню магазина: классы у него хешированные, поэтому находим его по форме поиска.
   function markNav() {
-    var f = document.querySelector("form input");
+    if (location.hostname !== "store.steampowered.com") return;
+    var f = document.querySelector('form input[name="term"]');
     f = f && f.closest("form");
-    if (!f || f.getBoundingClientRect().top > 60) return;
+    if (!f || !f.offsetWidth || f.getBoundingClientRect().top > 60) return;
     var e = f;
     for (var i = 0; e && i < 4; i++) e = e.parentElement;
     if (e && e !== document.body) e.setAttribute("data-x4nav", "1");
@@ -255,11 +304,12 @@
       if (e && e.classList.contains("tool-tip-source")) break;
     }
   }
-  if (!isWeb) { avatar(); setInterval(avatar, 5000); }
+  var avatarTimer;
+  if (!isWeb) { avatar(); avatarTimer = setInterval(avatar, 5000); }
   // Big Picture убран из меню Steam. Меню это отдельные окна, поэтому следим только за ними.
   function hideBigPicture() {
     [].forEach.call(document.querySelectorAll(".contextMenuItem"), function (n) {
-      if (/Big Picture/i.test(n.textContent)) n.style.display = "none";
+      n.toggleAttribute("data-x4-bigpicture", /Big Picture/i.test(n.textContent));
     });
   }
   // Скрытые окна меню почти не получают таймеров, поэтому проверяем сразу и в момент показа.
@@ -267,46 +317,73 @@
     if (!document.body) return false;
     hideBigPicture();
     // меню это маленькие окна; в главном и настройках искать незачем, там всё время идут изменения
-    new MutationObserver(function () { if (window.innerWidth <= 700) hideBigPicture(); })
-      .observe(document.body, { childList: true, subtree: true });
-    document.addEventListener("visibilitychange", hideBigPicture);
+    menuObserver = new MutationObserver(function () { if (window.innerWidth <= 700) hideBigPicture(); });
+    menuObserver.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("visibilitychange", hideBigPicture, { signal: events.signal });
     return true;
   }
+  var menuObserver;
   if (!isWeb && !watchMenus()) {
     var menuWait = setInterval(function () { if (watchMenus()) clearInterval(menuWait); }, 100);
   }
   var timer = 0;
-  function later() { clearTimeout(timer); timer = setTimeout(run, 150); }
+  function later() { clearTimeout(timer); if (!disposed) timer = setTimeout(run, 150); }
   var obs = new MutationObserver(function (ms) {
     ms.forEach(function (m) {
-      [].forEach.call(m.addedNodes, function (n) { if (n.tagName === "LINK") n.addEventListener("load", later); });
+      m.removedNodes.forEach(function (n) { if (n.tagName === "LINK") releaseLink(n); });
+      [].forEach.call(m.addedNodes, function (n) {
+        if (n.tagName === "LINK") n.addEventListener("load", later, { once: true, signal: events.signal });
+      });
     });
-    if (isWeb) swapWeb();
+    if (isWeb) mirrorLinks();
     var t = document.getElementById("x4bloodmoon");
     if (t && document.head && t !== document.head.lastElementChild) document.head.appendChild(t);
     later();
   });
-  function watchHead() { if (document.head) { obs.observe(document.head, { childList: true }); return true; } return false; }
+  function watchHead() {
+    if (!document.head) return false;
+    obs.observe(document.head, { childList: true, subtree: true, attributeFilter: ["href"] });
+    return true;
+  }
   if (!watchHead()) {
     var rootObs = new MutationObserver(function () { if (watchHead()) { rootObs.disconnect(); run(); } });
     rootObs.observe(document, { childList: true, subtree: true });
   }
-  document.addEventListener("DOMContentLoaded", later);
+  document.addEventListener("DOMContentLoaded", later, { signal: events.signal });
   // Стили, вставленные до нас, сигнала о добавлении не дадут: пока шторка закрыта, проверяем их часто.
   var poll = setInterval(function () { run(); if (!gate) clearInterval(poll); }, 40);
   window.__x4recolor = {
     web: isWeb,
+    source: source,
     run: run,
     revert: function () {
+      if (disposed) return;
+      disposed = true;
+      events.abort();
+      clearInterval(poll);
+      clearInterval(menuWait);
+      clearInterval(avatarTimer);
+      clearTimeout(gateTimer);
+      clearTimeout(timer);
+      if (rootWait) rootWait.disconnect();
+      if (rootObs) rootObs.disconnect();
+      if (menuObserver) menuObserver.disconnect();
       obs.disconnect();
       ready();
       undo.forEach(function (u) { try { u[0].style.setProperty(u[1], u[2], u[3]); } catch (e) {} });
       undo = [];
-      [].forEach.call(document.querySelectorAll("[data-x4copy]"), function (n) { n.remove(); });
-      [].forEach.call(document.querySelectorAll("[data-x4off]"), function (n) { n.media = n.getAttribute("data-x4off"); n.removeAttribute("data-x4off"); });
+      document.querySelectorAll("link").forEach(releaseLink);
+      ["data-x4nav", "data-x4-acc", "data-x4-bigpicture"].forEach(function (attr) {
+        document.querySelectorAll("[" + attr + "]").forEach(function (n) { n.removeAttribute(attr); });
+      });
+      if (document.documentElement) {
+        document.documentElement.classList.remove("x4-web", "x4-market");
+        document.documentElement.style.removeProperty("--x4-me");
+      }
       var t = document.getElementById("x4bloodmoon");
       if (t) t.remove();
-      [].forEach.call(document.querySelectorAll("link"), function (n) { n.__x4p = 0; });
+      delete window.__x4blocked;
+      delete window.__x4srv;
       delete window.__x4bloodmoon;
       delete window.__x4recolor;
     }

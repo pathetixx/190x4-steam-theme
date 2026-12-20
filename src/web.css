@@ -66,7 +66,23 @@ html.x4-web img.discussionSearchTextSubmitImg { content: url(assets/search.svg) 
 html.x4-web .game_area_dlc_row { background: rgba(5, 4, 5, .72) !important; border-radius: 0 !important; }
 html.x4-web .game_area_dlc_row:hover { background: rgba(179, 18, 46, .28) !important; }
 html.x4-web .dlc_highlight_reason { background: #b3122e !important; color: #e8e0d4 !important; }
-html.x4-web .ds_flag.ds_owned_flag { background-color: #b3122e !important; color: #e8e0d4 !important; }
+html.x4-web .ds_flag.ds_owned_flag, html.x4-web .ds_flag.ds_wishlist_flag {
+  background-color: #b3122e !important; color: #e8e0d4 !important;
+}
+/* Keep the news timeline readable over the paper and let the artwork show at the sides. */
+html.x4-web body.events_hub .page_content_ctn > [data-featuretarget] > div > .Panel { background: transparent !important; }
+html.x4-web body.events_hub .page_content_ctn > [data-featuretarget] > div > .Panel > .Panel {
+  background-color: rgba(11, 9, 10, .87) !important;
+}
+/* Steam's React market draws both its own full-page gradient and a separate header. */
+html.x4-market #CommunityTemplate [data-accent-color] > div > div > div[style*="--position"] { background: transparent !important; }
+html.x4-market #CommunityTemplate [data-accent-color] > div > div > div[style*="--position"] > div:first-child {
+  background: linear-gradient(180deg, rgba(5, 4, 5, .96), rgba(69, 8, 19, .82)) !important;
+  border-bottom: 1px solid rgba(232, 224, 212, .16);
+}
+html.x4-market #CommunityTemplate [style*="radial-gradient"][style*="isolation: isolate"] {
+  background-image: radial-gradient(50% 50% at 50% 100%, rgba(179, 18, 46, .22), transparent) !important;
+}
 /* Страница игры: Steam подкрашивает фон цветом игры, поверх темы этого быть не должно */
 html.x4-web .game_page_background_ctn, html.x4-web .game_background_lighten, html.x4-web .game_background_glow { background: transparent !important; }
 html.x4-web .game_area_play_stats { background: rgba(5, 4, 5, .78) !important; border: 1px solid rgba(232, 224, 212, .14) !important; }

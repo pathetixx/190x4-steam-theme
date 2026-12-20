@@ -59,10 +59,10 @@ body { color: var(--t-bone); }
   background: url(assets/splash.webp) right top / contain no-repeat; opacity: .55;
 }
 {{OuterFrame}} > * { position: relative; z-index: 1; }
-{{TopBar}}, {{TitleBar@TopBar}}, {{SuperNavBar}}, {{SuperNav}}, {{ContentFrame}}, {{LocalContentContainer}},
+{{TopBar@OuterFrame}}, {{TitleBar@TopBar}}, {{SuperNavBar}}, {{SuperNav}}, {{ContentFrame}}, {{LocalContentContainer}},
 {{Library@LocalContentContainer}}, {{URLBarReplacement}}, {{MainPanel}}, {{AppDetailsMain}}, {{AppDetailsTransitionGroup}},
 {{LibraryHome}}, {{ShowcaseOuter}}, {{Showcase}}, {{UpdatesContainer}} { background: transparent !important; box-shadow: none !important; }
-{{Body@InnerContainer}}, {{Body@ScrollContainer}}, {{AppDetailsMain}} > div { background: transparent !important; }
+{{Body@LibraryHome}}, {{ScrollContainer@PreventScrolling}}, {{AppDetailsMain}} > div { background: transparent !important; }
 
 /* --- верхнее меню --- */
 {{RootMenuButton}} { color: var(--t-dim) !important; font-size: 14px !important; }
@@ -74,8 +74,8 @@ body { color: var(--t-bone); }
 {{TitleBarControls}} [class*="Focusable"] > div { border-radius: 0 !important; }
 
 /* --- вкладки: активную подчёркивает клинок --- */
-{{TopBar}}, {{SuperNavBar}}, {{SuperNav}}, {{SuperNavMenu}} { overflow: visible !important; }
-{{TopBar}} { z-index: 5 !important; }
+{{TopBar@OuterFrame}}, {{SuperNavBar}}, {{SuperNav}}, {{SuperNavMenu}} { overflow: visible !important; }
+{{TopBar@OuterFrame}} { z-index: 5 !important; }
 {{SuperNavMenu}} { background: transparent !important; }
 {{MenuButton@SuperNavMenu}} {
   font-family: "Oswald" !important; font-weight: 500 !important; font-size: 22px !important; line-height: 28px !important;
@@ -96,7 +96,7 @@ body { color: var(--t-bone); }
 }
 {{LeftListSizableContainer}} > div { background: transparent !important; }
 {{LibraryWindowDivider}} { background: transparent !important; }
-{{HomeBox}} a, {{CollectionBar}} a, {{SearchBar}}, {{SearchInput}} input {
+{{HomeBox}} a, {{CollectionBar}} a, {{SearchBar@ViewFiltersBar}}, {{SearchInput@SearchFilterInputClear}} input {
   background: rgba(232, 224, 212, .05) !important; border: 1px solid var(--t-line) !important; border-radius: 0 !important; box-shadow: none !important;
   color: var(--t-bone) !important;
 }
@@ -106,7 +106,7 @@ body { color: var(--t-bone); }
 {{GameListHomeAndSearch}}, {{ViewFiltersBar}} { background: transparent !important; }
 {{SectionHeaderContent}} { overflow: visible !important; line-height: 24px !important; }
 {{SectionName}} { line-height: 24px !important; height: 24px !important; overflow: visible !important; font-weight: 700 !important; font-size: 15px !important; color: var(--t-bone) !important; letter-spacing: .05em; }
-{{SectionCount}} { color: var(--t-dim) !important; }
+{{SectionCount@SectionHeaderContent}} { color: var(--t-dim) !important; }
 {{SectionRule}} { background: url(assets/chain.webp) left center / auto 11px repeat-x !important; border: 0 !important; height: 10px !important; opacity: .8; }
 
 /* --- строки игр: выбранная идёт по мазку туши --- */
@@ -120,7 +120,7 @@ body { color: var(--t-bone); }
 }
 {{Selected@GameListEntryContainer}} {{GameListEntryContainer}}, {{Selected@GameListEntryContainer}} span { color: #fff !important; background: transparent !important; }
 {{Selected@GameListEntryContainer}} * { color: #fff !important; }
-{{GameIcon}} img { filter: saturate(.6) !important; }
+{{GameIcon@GameListEntryContainer}} img { filter: saturate(.6) !important; }
 {{Arrow@SuperNav}}{{Disabled@SuperNav}} { opacity: .3 !important; }
 
 /* --- приглушённые обложки: цвет возвращается при наведении --- */
@@ -143,12 +143,12 @@ body { color: var(--t-bone); }
   font-weight: 700 !important; font-size: 24px !important; line-height: 30px !important; height: auto !important; overflow: visible !important; color: var(--t-bone) !important; text-transform: none; background: none !important; border: 0 !important;
 }
 {{CountDisplay}} { color: var(--t-dim) !important; }
-{{EventTime}} { color: var(--t-dim) !important; font-size: 13px !important; text-transform: uppercase; letter-spacing: .08em; }
+{{EventTime@PartnerEventRowCapsule_Container}} { color: var(--t-dim) !important; font-size: 13px !important; text-transform: uppercase; letter-spacing: .08em; }
 {{PartnerEventRowCapsule_TextTitle}} { color: var(--t-bone) !important; font-size: 16px !important; font-weight: 500 !important; }
-{{GameName}} { color: var(--t-dim) !important; }
-{{GameIconAndName}} { background: rgba(232, 224, 212, .05) !important; border-radius: 0 !important; }
-{{Rule@ShowcaseHeader}} { background: url(assets/moon.webp) center / 20px no-repeat, url(assets/chain.webp) left center / auto 11px repeat-x !important; height: 20px !important; border: 0 !important; }
-{{Rule@AddShowcase}} { background: url(assets/chain.webp) left center / auto 8px repeat-x !important; height: 8px !important; border: 0 !important; opacity: .35; }
+{{GameName@PartnerEventRowCapsule_Container}} { color: var(--t-dim) !important; }
+{{GameIconAndName@PartnerEventRowCapsule_Container}} { background: rgba(232, 224, 212, .05) !important; border-radius: 0 !important; }
+{{ShowcaseHeader}} {{Rule@ShowcaseHeader}} { background: url(assets/moon.webp) center / 20px no-repeat, url(assets/chain.webp) left center / auto 11px repeat-x !important; height: 20px !important; border: 0 !important; }
+{{AddShowcaseRow}} {{Rule@AddShowcase}} { background: url(assets/chain.webp) left center / auto 8px repeat-x !important; height: 8px !important; border: 0 !important; opacity: .35; }
 {{AddShowcase}} { color: var(--t-dim) !important; }
 {{SortingDropDownLabel}} { color: var(--t-dim) !important; }
 {{SortingDropDown}} button { background: rgba(232, 224, 212, .06) !important; border: 1px solid var(--t-line) !important; border-radius: 0 !important; color: var(--t-bone) !important; }
@@ -158,10 +158,10 @@ body { color: var(--t-bone); }
 {{ImgBlur}}, {{ImgBlurBackdrop}} { display: none !important; }
 {{HeaderBackgroundImage}}::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, transparent 58%, rgba(5, 4, 5, .9) 100%); }
-{{SectionHeader}}, {{LabelText}} { color: var(--t-bone) !important; font-weight: 700 !important; font-size: 19px !important; letter-spacing: .03em; text-transform: uppercase; }
+{{SectionHeader}}, {{LabelText@SectionHeader}} { color: var(--t-bone) !important; font-weight: 700 !important; font-size: 19px !important; letter-spacing: .03em; text-transform: uppercase; }
 {{SectionHeader}} { background: transparent !important; border: 0 !important; }
-{{AppDetailsSection}} {{Body@Subsection}}, {{Highlight@AchievementProgressContainer}}, {{HighlightDiv}} { background: transparent !important; }
-{{Body@Subsection}} { border: 1px solid var(--t-line); background: rgba(5, 4, 5, .45) !important; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); }
+{{Highlight@AppDetailsSection}}, {{HighlightDiv}} { background: transparent !important; }
+{{Body@AppDetailsSection}} { border: 1px solid var(--t-line); background: rgba(5, 4, 5, .45) !important; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); }
 {{SubsectionHeader}} { color: var(--t-bone) !important; font-size: 14px !important; }
 {{PartnerEventLargeUpdate}}, {{PartnerEventLargeImage_Container}}, {{PartnerEventLargeImage_Contents}} { background: rgba(5, 4, 5, .55) !important; border-color: var(--t-line) !important; box-shadow: none !important; }
 {{PartnerEventLargeUpdate}} { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
@@ -169,17 +169,17 @@ body { color: var(--t-bone); }
 {{PartnerEventType}} { color: #e0485f !important; }
 {{PartnerEventLargeImage_Title}} { color: var(--t-bone) !important; font-size: 22px !important; font-weight: 500 !important; }
 {{PartnerEventLargeImage_Summary}} { color: var(--t-dim) !important; font-size: 15px !important; }
-{{AchievementProgressContainer}} { background: rgba(232, 224, 212, .1) !important; border-radius: 0 !important; }
+{{SingleAchievementProgressBar}} { background: rgba(232, 224, 212, .1) !important; border-radius: 0 !important; }
 {{AchievementProgress}} { background: var(--t-blood2) !important; border-radius: 0 !important; }
 {{Glassy}}, {{Backdrop}}, {{BackdropGlass}}, {{AppDetailsOverviewPanel}} { background: transparent !important; backdrop-filter: none !important; }
 {{PlayBar}} { background: rgba(5, 4, 5, .82) !important; border-top: 1px solid var(--t-line); border-bottom: 1px solid var(--t-line); box-shadow: none !important; backdrop-filter: none !important; }
 {{StickyHeaderShadow}}, {{TopGradient}} { display: none !important; }
-{{PlayButton}} {
+{{PlayButton@PlayButtonContainer}} {
   background: url(assets/btn.webp) center / cover no-repeat var(--t-blood) !important; color: var(--t-bone) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
   clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
 }
-{{PlayButton}}:hover { filter: brightness(1.2); }
-{{PlayButton}} {{ButtonText}} { font-weight: 700 !important; font-size: 24px !important; letter-spacing: .05em !important; color: var(--t-bone) !important; text-transform: uppercase; }
+{{PlayButton@PlayButtonContainer}}:hover { filter: brightness(1.2); }
+{{PlayButton@PlayButtonContainer}} {{ButtonText@PlayButtonContainer}} { font-weight: 700 !important; font-size: 24px !important; letter-spacing: .05em !important; color: var(--t-bone) !important; text-transform: uppercase; }
 {{PlayBarLabel}} { color: var(--t-bone) !important; font-weight: 500 !important; font-size: 14px !important; letter-spacing: .08em; text-transform: uppercase; }
 {{PlayBarDetailLabel}} { color: var(--t-dim) !important; font-size: 13px !important; }
 {{DetailsProgressContainer}} { background: rgba(232, 224, 212, .12) !important; border-radius: 0 !important; }
@@ -193,7 +193,7 @@ body { color: var(--t-bone); }
 {{LinksSection}}::after { content: ""; display: block; height: 22px; margin: 8px 20px 0; background: url(assets/moon.webp) center / 20px no-repeat, url(assets/chain.webp) left center / auto 11px repeat-x; }
 
 /* --- нижняя полоса --- */
-{{BottomBarContainer}}, {{BottomBar}} { background: rgba(5, 4, 5, .78) !important; box-shadow: none !important; }
+{{BottomBarContainer}}, {{BottomBar@BottomBarContainer}} { background: rgba(5, 4, 5, .78) !important; box-shadow: none !important; }
 {{BottomBarContainer}} { border-top: 1px solid var(--t-line); }
 {{AddGameButton}}, {{FriendsButton}}, {{DownloadStatusContent}} { background: transparent !important; color: var(--t-bone) !important; border-radius: 0 !important; }
 {{AddGameButton}}:hover, {{FriendsButton}}:hover, {{DownloadStatusContent}}:hover { background: rgba(179, 18, 46, .28) !important; }
@@ -212,11 +212,11 @@ body { color: var(--t-bone); }
   border: 1px solid var(--t-line2) !important; border-radius: 0 !important; box-shadow: 0 8px 28px rgba(0, 0, 0, .8) !important;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
 }
-{{contextMenuItem}}, {{MenuItem@contextMenuContents}} { background: transparent !important; color: var(--t-bone) !important; font-size: 15px !important; border-radius: 0 !important; }
-{{contextMenuItem}}:hover, {{contextMenuItem}}.active, {{contextMenuItem}}[class*="active"] {
+{{contextMenuItem}}, {{MenuItem@MenuWrapper}} { background: transparent !important; color: var(--t-bone) !important; font-size: 15px !important; border-radius: 0 !important; }
+{{contextMenuItem}}:hover, {{contextMenuItem}}.active, {{contextMenuItem}}{{active@contextMenuItem}} {
   background: url(assets/brush.webp) center / 100% 120% no-repeat !important; color: #fff !important;
 }
-hr{{Separator@MenuItem}} {
+hr{{Separator@MenuItem}}, hr{{ContextMenuHRSeparator}} {
   height: 10px !important; border: 0 !important; margin: 3px 12px !important; opacity: .75;
   background: url(assets/chain.webp) left center / auto 11px repeat-x !important;
 }
@@ -242,25 +242,30 @@ hr{{Separator@MenuItem}} {
 .chatTabList, .chatTabSetContainer, .chatDialogs { background: transparent !important; }
 .chatTab, .chatTabSetContainer .chatTab { background: rgba(232, 224, 212, .06) !important; border-radius: 0 !important; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); color: var(--t-bone) !important; }
 .chatTab.ActiveTab, .chatTab.activeTab { background: url(assets/btn.webp) center / cover no-repeat !important; }
+.chatRoomListContainer { background: transparent !important; }
+.ChatUnreadMessageIndicator:not(.UnreadMention) .chatUnreadCircle {
+  background-color: var(--t-spark) !important; box-shadow: 0 0 6px var(--t-spark) !important;
+}
+.ChatUnreadMessageIndicator.UnreadMention .chatUnreadCircle { color: var(--t-bone) !important; }
 
 /* --- свой аккаунт в заголовке окна: большая аватарка в багровой рамке, ник и кошелёк столбиком --- */
 {{TitleBar@TopBar}} { position: relative; z-index: 6 !important; overflow: visible !important; }
 {{TitleBarControls}} { align-items: flex-start !important; overflow: visible !important; }
 [data-x4-acc] { overflow: visible !important; height: 56px !important; }
-{{AccountMenu}} {
+{{AccountMenu@TitleBarControls}} {
   display: grid !important; grid-template-columns: 56px auto 14px; grid-template-rows: 28px 24px; column-gap: 8px; align-items: center;
   height: 56px !important; min-height: 56px !important; max-height: none !important; width: auto !important; padding: 0 6px 0 0 !important; margin-top: -2px; background: transparent !important; border: 0 !important; border-radius: 0 !important; color: var(--t-bone) !important;
 }
-{{AccountMenu}}:hover { background: rgba(179, 18, 46, .18) !important; }
-{{AccountMenu}} .avatarHolder {
+{{AccountMenu@TitleBarControls}}:hover { background: rgba(179, 18, 46, .18) !important; }
+{{AccountMenu@TitleBarControls}} .avatarHolder {
   grid-row: 1 / span 2; grid-column: 1; width: 56px !important; height: 56px !important; padding: 2px; box-sizing: border-box; background: var(--t-blood) !important; border-radius: 0 !important;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
 }
-{{AccountMenu}} .avatarHolder img.avatar { width: 100% !important; height: 100% !important; border: 0 !important; content: var(--x4-me); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
-{{AccountMenu}} .avatarStatus { display: none !important; }
-{{AccountMenu}} > div:not(.avatarHolder):not({{WalletBalance}}) { grid-column: 2; grid-row: 1; align-self: end; color: var(--t-bone) !important; font-weight: 700 !important; font-size: 19px !important; line-height: 24px !important; letter-spacing: .03em; }
-{{Chevron}} { grid-column: 3; grid-row: 1; align-self: end; margin-bottom: 7px; color: var(--t-dim) !important; }
-{{WalletBalance}} { grid-column: 2 / span 2; grid-row: 2; align-self: start; color: var(--t-dim) !important; font-size: 14px !important; line-height: 20px !important; padding: 0 !important; }
+{{AccountMenu@TitleBarControls}} .avatarHolder img.avatar { width: 100% !important; height: 100% !important; border: 0 !important; content: var(--x4-me); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
+{{AccountMenu@TitleBarControls}} .avatarStatus { display: none !important; }
+{{AccountMenu@TitleBarControls}} > div:not(.avatarHolder):not({{WalletBalance@TitleBarControls}}) { grid-column: 2; grid-row: 1; align-self: end; color: var(--t-bone) !important; font-weight: 700 !important; font-size: 19px !important; line-height: 24px !important; letter-spacing: .03em; }
+{{Chevron@TitleBarControls}} { grid-column: 3; grid-row: 1; align-self: end; margin-bottom: 7px; color: var(--t-dim) !important; }
+{{WalletBalance@TitleBarControls}} { grid-column: 2 / span 2; grid-row: 2; align-self: start; color: var(--t-dim) !important; font-size: 14px !important; line-height: 20px !important; padding: 0 !important; }
 
 /* --- свой аккаунт в списке друзей: крупная аватарка и серп рядом --- */
 .friendListHeaderContainer, .titleBarContainer { height: auto !important; overflow: visible !important; }
@@ -279,28 +284,34 @@ hr{{Separator@MenuItem}} {
 
 /* --- коллекции и пустые экраны библиотеки стоят на той же бумаге --- */
 {{MainPanel}} > * , {{MainPanel}} > * > * { background-color: transparent !important; }
-{{CollectionShelf}}, {{AllCollections}}, {{AllCollectionsContainer}} { background: transparent !important; }
+{{Container@CollectionLabel}}, {{ScrollContainer@CollectionLabel}}, {{Grid@CollectionLabel}} { background: transparent !important; }
+{{Label@CollectionLabel}}, {{CollectionLabel}} { color: var(--t-bone) !important; font-weight: 700 !important; }
+{{Rule@CollectionLabel}} {
+  background: url(assets/moon.webp) center / 20px no-repeat, url(assets/chain.webp) left center / auto 11px repeat-x !important;
+  height: 20px !important;
+}
 
 /* --- загрузки --- */
 {{DownloadGraph}}, {{DownloadsPage}} { background: transparent !important; }
 
 /* --- настройки и прочие окна на бумаге --- */
-{{PagedSettingsDialog}}, {{PagedSettingsDialog_PageContent}}, {{DialogBody}}, {{DialogContent_InnerWidth}} { background: transparent !important; }
-{{SettingsModal}}, {{ModalPosition}} > div, {{DialogContent}} { background: url(assets/paper.webp) center / cover no-repeat var(--t-black) !important; }
+{{PagedSettingsDialog}}, {{PagedSettingsDialog_PageContent}}, .DialogBody, .DialogContent_InnerWidth { background: transparent !important; }
+{{SettingsModal}}, {{ModalPosition}} > div, .DialogContent { background: url(assets/paper.webp) center / cover no-repeat var(--t-black) !important; }
 {{PagedSettingsDialog_PageListColumn}}, {{PagedSettingsDialog_PageList}} { background: rgba(5, 4, 5, .55) !important; border-right: 1px solid var(--t-line); }
 {{PagedSettingsDialog_Title}} { color: var(--t-bone) !important; font-weight: 700 !important; font-size: 22px !important; letter-spacing: .05em; text-transform: uppercase; }
 {{PagedSettingsDialog_PageListItem}} { color: var(--t-dim) !important; border-radius: 0 !important; }
 {{PagedSettingsDialog_PageListItem}}:hover { background: rgba(232, 224, 212, .06) !important; color: var(--t-bone) !important; }
 {{PagedSettingsDialog_PageListItem}}{{Active@PagedSettingsDialog_PageListItem}} { background: url(assets/brush.webp) center / 100% 110% no-repeat !important; color: #fff !important; }
-{{DialogHeader}} { color: var(--t-bone) !important; font-weight: 700 !important; letter-spacing: .03em; }
-button{{DialogButton}}, {{DialogButton}} { border-radius: 0 !important; background: rgba(232, 224, 212, .08) !important; color: var(--t-bone) !important; box-shadow: none !important; }
-{{DialogButton}}:hover { background: rgba(179, 18, 46, .5) !important; }
-{{DialogButton}}{{Primary}} { background: url(assets/btn.webp) center / cover no-repeat var(--t-blood) !important; color: var(--t-bone) !important; }
-{{DialogButton}}{{Primary}}:hover { filter: brightness(1.2); }
-{{DialogInput}}, {{DialogDropDown}} { background: rgba(232, 224, 212, .06) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--t-bone) !important; }
-{{DialogInput}}:focus { outline: 1px solid var(--t-blood2) !important; }
-{{DialogToggle}} { border-radius: 0 !important; }
-{{DialogToggle}}{{On}} { background: var(--t-blood) !important; }
+.DialogHeader { color: var(--t-bone) !important; font-weight: 700 !important; letter-spacing: .03em; }
+button.DialogButton, .DialogButton { border-radius: 0 !important; background: rgba(232, 224, 212, .08) !important; color: var(--t-bone) !important; box-shadow: none !important; }
+.DialogButton:hover { background: rgba(179, 18, 46, .5) !important; }
+.DialogButton.Primary { background: url(assets/btn.webp) center / cover no-repeat var(--t-blood) !important; color: var(--t-bone) !important; }
+.DialogButton.Primary:hover { filter: brightness(1.2); }
+.DialogInput, .DialogDropDown { background: rgba(232, 224, 212, .06) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--t-bone) !important; }
+.DialogInput:focus { outline: 1px solid var(--t-blood2) !important; }
+{{Toggle@ToggleRail}}, {{ToggleRail}}, {{ToggleSwitch}} { border-radius: 0 !important; }
+{{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleRail}}::before,
+{{ToggleRail}}{{On@ToggleRail}}, {{ToggleSwitch}}{{On@ToggleRail}} { background: var(--t-blood) !important; }
 
 /* --- настройки: вся правая часть лежит на бумаге, строки только чуть темнее её --- */
 {{PagedSettingDialog_ContentColumn}} { background: transparent !important; }
@@ -322,18 +333,18 @@ button{{DialogButton}}, {{DialogButton}} { border-radius: 0 !important; backgrou
 .windowControlButton svg { display: none !important; }
 .windowControlButton .title-area-icon-inner { width: 100% !important; height: 100% !important; background-position: center !important; background-repeat: no-repeat !important; background-size: 18px auto !important; }
 .minimizeButton .title-area-icon-inner { background-image: url(assets/win-min.webp) !important; }
-.maximizeButton .title-area-icon-inner { background-image: url(assets/win-max.webp) !important; }
+.maximizeButton .title-area-icon-inner, .restoreButton .title-area-icon-inner { background-image: url(assets/win-max.webp) !important; }
 .closeButton .title-area-icon-inner { background-image: url(assets/win-close.webp) !important; }
 .windowControlButton { background: transparent !important; opacity: .9; }
 .windowControlButton:hover { background: rgba(232, 224, 212, .1) !important; opacity: 1; }
 .closeButton.windowControlButton:hover { background: var(--t-blood) !important; }
 
 /* --- Big Picture скрыт: кнопка в заголовке --- */
-{{GamepadUIToggle}} { display: none !important; }
+{{GamepadUIToggle}}, [data-x4-bigpicture] { display: none !important; }
 
 /* --- загрузки: без красной плашки слева от графика --- */
 {{EmptyTransfers}} { background: transparent !important; }
 {{SectionList}} > * { background: transparent !important; }
-{{TopSection}} > *, {{TopSection}} > * > * { background-color: transparent !important; }
+{{TopSection@DownloadsPage}} > *, {{TopSection@DownloadsPage}} > * > * { background-color: transparent !important; }
 {{HeroAndLogo}}{{Empty@HeroAndLogo}} { background: transparent !important; }
-{{URLBar}}, {{URLBarText}} { background: rgba(5, 4, 5, .7) !important; }
+{{URLBar@OuterFrame}}, {{URLBarText@OuterFrame}} { background: rgba(5, 4, 5, .7) !important; }
